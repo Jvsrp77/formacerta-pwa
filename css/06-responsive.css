@@ -10,6 +10,7 @@
   .header-container { gap: 10px; }
   .brand-title { font-size: 17px; }
   .brand-tag { display: none; }
+  .auth-box { margin-left: 0; width: 100%; justify-content: space-between; }
 
   .nav-tabs {
     width: 100%;

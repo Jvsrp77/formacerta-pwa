@@ -45,6 +45,18 @@ header {
   border-radius: 6px; text-transform: uppercase; letter-spacing: 0.08em;
 }
 
+/* ---------- Login e conexão com o banco ---------- */
+.auth-box { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.auth-badge {
+  font-family: var(--font-mono); font-size: 10px; padding: 4px 9px; border-radius: 999px;
+  text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--panel-border);
+  display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
+}
+.auth-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted-dark, #556); }
+.auth-badge.online { color: var(--accent); border-color: rgba(200, 255, 77, 0.35); }
+.auth-badge.online::before { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.auth-btn { padding: 7px 14px; font-size: 12.5px; }
+
 /* ---------- Abas principais ---------- */
 .nav-tabs {
   display: flex; gap: 6px;

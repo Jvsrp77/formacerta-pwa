@@ -40,13 +40,20 @@ export function calculateAngle(a, b, c) {
 }
 
 /**
- * Projeta um ponto 3D rotacionado em torno do eixo Y (vertical).
- * Usado pelo visualizador 3D para girar o esqueleto em 360°.
+ * Projeta um ponto 3D rotacionado em torno do eixo Y (vertical),
+ * usando o centro de massa do próprio esqueleto como pivô — não o
+ * centro da imagem da câmera. Sem isso, girar a figura só parece
+ * correto quando a pessoa está perfeitamente centralizada no quadro;
+ * num exercício filmado de perfil e deslocado (ex.: flexão de braço),
+ * o pivô errado colapsa vários segmentos uns sobre os outros.
  * @param {{x:number,z?:number}} point landmark normalizado (0..1)
+ * @param {{x:number,z:number}} centroid centro de massa do esqueleto
  * @param {number} cos cosseno do ângulo de rotação
  * @param {number} sin seno do ângulo de rotação
- * @returns {number} coordenada x projetada (0..1)
+ * @returns {number} coordenada x projetada, relativa ao centroide
  */
-export function rotateAroundY(point, cos, sin) {
-  return (point.x - 0.5) * cos - (point.z || 0) * sin + 0.5;
+export function rotateAroundY(point, centroid, cos, sin) {
+  const dx = point.x - centroid.x;
+  const dz = (point.z || 0) - centroid.z;
+  return dx * cos - dz * sin;
 }

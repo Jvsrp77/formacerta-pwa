@@ -32,9 +32,14 @@
       <div><div class="brand-title">FormaCerta AI</div></div>
       <span class="brand-tag">TCC Computação &amp; Biomecânica v4</span>
     </div>
+    <div class="auth-box">
+      <span id="authBadge" class="auth-badge offline">Modo local</span>
+      <button type="button" id="authBtn" class="btn btn-secondary auth-btn" hidden>Entrar</button>
+    </div>
     <nav class="nav-tabs">
       <button class="tab-btn active" data-tab="tab-live"><span>🎥</span> Análise Ao Vivo</button>
       <button class="tab-btn" data-tab="tab-analytics"><span>📊</span> Desempenho &amp; VBT</button>
+      <button class="tab-btn" data-tab="tab-professors"><span>🎓</span> Professores</button>
       <button class="tab-btn" data-tab="tab-tcc"><span>📚</span> Metodologia TCC</button>
       <button class="tab-btn" data-tab="tab-settings"><span>⚙️</span> Configurações &amp; Calibração</button>
     </nav>
@@ -200,7 +205,7 @@
 
     <div class="panel-card">
       <div class="panel-title">
-        <span>Histórico de Sessões de Treino &amp; Métricas Científicas</span>
+        <span>Histórico de Sessões de Treino &amp; Métricas Científicas <span id="historySourceBadge" class="history-source local">Este dispositivo</span></span>
         <div class="history-actions">
           <button id="generateLaudoBtn" class="btn btn-primary"><span>📄</span> Gerar Laudo PDF</button>
           <button id="exportCsvBtn" class="btn btn-secondary"><span>📥</span> Exportar CSV</button>
@@ -215,6 +220,50 @@
             <tbody id="historyTableBody"><tr><td colspan="7" class="history-empty">Nenhum treino gravado ainda. Realize um exercício na aba "Análise Ao Vivo".</td></tr></tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ABA: VÍDEOS DOS PROFESSORES ═══════════════ -->
+  <div id="tab-professors" class="tab-content">
+    <div id="professorsSetupWarning" class="academic-card" hidden>
+      <h2>🎓 Vídeos dos Professores</h2>
+      <p>Esta aba usa o banco de dados e precisa do servidor do projeto. Inicie-o com <b>python backend/app.py</b> e abra <b>http://localhost:8000</b>.</p>
+    </div>
+
+    <div id="professorsContent" hidden>
+      <div class="panel-card" id="professorPublishPanel" hidden>
+        <div class="panel-title">Publicar Vídeo de Referência</div>
+        <div class="setting-desc" style="margin-bottom:16px;">Cole o link (YouTube ou arquivo de vídeo) de uma demonstração da execução correta. Ele fica disponível para todos os alunos.</div>
+        <form id="professorUploadForm" class="professor-upload-form">
+          <div class="select-group">
+            <label for="professorFormExercise">Exercício:</label>
+            <select id="professorFormExercise" required></select>
+          </div>
+          <div class="select-group">
+            <label for="professorFormTitle">Título do vídeo:</label>
+            <input type="text" id="professorFormTitle" maxlength="120" placeholder="Ex.: Execução correta do agachamento" required>
+          </div>
+          <div class="select-group">
+            <label for="professorFormUrl">Link do vídeo:</label>
+            <input type="url" id="professorFormUrl" maxlength="500" placeholder="https://www.youtube.com/watch?v=..." required>
+          </div>
+          <button type="submit" id="professorFormSubmitBtn" class="btn btn-primary">Publicar Vídeo</button>
+          <span id="professorFormStatus" class="professor-form-status"></span>
+        </form>
+      </div>
+
+      <div class="academic-card professor-login-hint" id="professorLoginHint" hidden>
+        <p>Para publicar vídeos, entre com uma conta de <b>professor</b> (botão "Entrar" no topo). Os alunos assistem sem precisar de login.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">Galeria de Vídeos</div>
+        <div class="select-group" style="margin-bottom:16px;">
+          <label for="professorExerciseFilter">Filtrar por exercício:</label>
+          <select id="professorExerciseFilter"></select>
+        </div>
+        <div id="professorVideoGallery" class="professor-video-gallery"></div>
       </div>
     </div>
   </div>
@@ -329,6 +378,28 @@
     <div class="laudo-footer">
       <button type="button" id="laudoPrintBtn" class="btn btn-primary"><span>🖨</span> Imprimir / Salvar PDF</button>
     </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MODAL: LOGIN ═══════════════ -->
+<div class="modal-overlay" id="loginModal">
+  <div class="login-card">
+    <div class="laudo-header">
+      <div>
+        <div class="laudo-title">Entrar no FormaCerta AI</div>
+        <div class="laudo-sub">Salva o histórico de treinos no banco de dados</div>
+      </div>
+      <button type="button" id="loginCloseBtn" class="btn btn-secondary" aria-label="Fechar">✕</button>
+    </div>
+    <form id="loginForm" class="login-form">
+      <label for="loginEmail">E-mail</label>
+      <input type="email" id="loginEmail" autocomplete="username" maxlength="160" required>
+      <label for="loginPassword">Senha</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" maxlength="200" required>
+      <div id="loginError" class="login-error" role="alert"></div>
+      <button type="submit" id="loginSubmitBtn" class="btn btn-primary">Entrar</button>
+    </form>
+    <div class="setting-desc login-demo">Contas de teste (aluno e professor): veja o README do projeto.</div>
   </div>
 </div>
 

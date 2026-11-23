@@ -89,6 +89,7 @@ export const circuit = {
 /* ---------- Aba Desempenho & VBT ---------- */
 export const analytics = {
   tableBody: byId('historyTableBody'),
+  sourceBadge: byId('historySourceBadge'),
   totalSessions: byId('statTotalSessions'),
   accuracyScore: byId('statAccuracyScore'),
   avgVbt: byId('statAvgVbt'),
@@ -121,6 +122,35 @@ export const laudo = {
   vbt: byId('laudoVbtVal'),
   riskBadge: byId('laudoRiskBadge'),
   prescription: byId('laudoPrescriptionText')
+};
+
+/* ---------- Aba Professores (vídeos de referência) ---------- */
+export const professors = {
+  setupWarning: byId('professorsSetupWarning'),
+  content: byId('professorsContent'),
+  exerciseFilter: byId('professorExerciseFilter'),
+  gallery: byId('professorVideoGallery'),
+  publishPanel: byId('professorPublishPanel'),
+  loginHint: byId('professorLoginHint'),
+  form: byId('professorUploadForm'),
+  formExercise: byId('professorFormExercise'),
+  formTitle: byId('professorFormTitle'),
+  formUrl: byId('professorFormUrl'),
+  formSubmitBtn: byId('professorFormSubmitBtn'),
+  formStatus: byId('professorFormStatus')
+};
+
+/* ---------- Login e conexão com o banco ---------- */
+export const auth = {
+  badge: byId('authBadge'),
+  button: byId('authBtn'),
+  modal: byId('loginModal'),
+  form: byId('loginForm'),
+  email: byId('loginEmail'),
+  password: byId('loginPassword'),
+  error: byId('loginError'),
+  submit: byId('loginSubmitBtn'),
+  closeBtn: byId('loginCloseBtn')
 };
 
 /* ---------- Toast ---------- */

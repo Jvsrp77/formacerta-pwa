@@ -3,7 +3,7 @@
 // IMPORTANTE: ao adicionar um arquivo CSS ou JS novo ao projeto,
 // inclua-o em APP_SHELL e incremente CACHE_NAME — senão o app
 // instalado continuará servindo a versão antiga do cache.
-const CACHE_NAME = 'formacerta-ai-v7';
+const CACHE_NAME = 'formacerta-ai-v9';
 
 const APP_SHELL = [
   './index.html',
@@ -24,6 +24,9 @@ const APP_SHELL = [
   './js/pwa.js',
   './js/config/exercises.js',
   './js/config/constants.js',
+
+  // Serviços (cliente da API do backend)
+  './js/services/api.js',
 
   // Núcleo
   './js/core/dom.js',
@@ -57,6 +60,8 @@ const APP_SHELL = [
   './js/features/history.js',
   './js/features/export.js',
   './js/features/report.js',
+  './js/features/professor-videos.js',
+  './js/features/auth.js',
 
   // Interface
   './js/ui/tabs.js',
@@ -86,6 +91,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  // A API do backend nunca é cacheada: dados do banco precisam estar sempre atualizados.
+  if (new URL(event.request.url).pathname.startsWith('/api/')) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

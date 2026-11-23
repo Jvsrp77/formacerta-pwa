@@ -12,11 +12,10 @@
 import { circuit as dom, controls, settings } from '../core/dom.js';
 import { state } from '../core/state.js';
 import { EXERCISES } from '../config/exercises.js';
-import { STORAGE_KEY, MAX_STORED_SESSIONS } from '../config/constants.js';
 import { showToast } from '../feedback/toast.js';
 import { playSoundTone } from '../feedback/audio.js';
 import { speak } from '../feedback/speech.js';
-import { loadHistoryFromStorage } from './history.js';
+import { saveCircuitSession } from './history.js';
 import { selectExercise } from '../ui/exercise-selector.js';
 import { stopSession } from '../pipeline/etapa1-captura.js';
 
@@ -210,33 +209,13 @@ function finishCircuit() {
   renderCircuitProgress();
   showToast('🏆 Circuito completo!', '🏆');
   speak('Parabéns! Você completou o circuito.');
-  saveCircuitSessionToDatabase(state.circuitResults);
+  saveCircuitSession(state.circuitResults, state.currentVbtSpeed);
 
   // O consolidado do circuito já foi gravado acima: a flag impede
   // que stopSession() grave uma segunda linha no histórico.
   state.skipAutoSaveOnStop = true;
   stopSession();
   state.skipAutoSaveOnStop = false;
-}
-
-function saveCircuitSessionToDatabase(results) {
-  const totalGood = results.reduce((sum, r) => sum + r.good, 0);
-  const totalBad = results.reduce((sum, r) => sum + r.bad, 0);
-
-  const history = loadHistoryFromStorage();
-  history.unshift({
-    id: Date.now(),
-    date: new Date().toLocaleString('pt-BR'),
-    type: 'circuit',
-    exercise: `Circuito (${results.length} exercícios)`,
-    steps: results,
-    good: totalGood,
-    bad: totalBad,
-    vbtSpeed: state.currentVbtSpeed,
-    accuracy: Math.round((totalGood / (totalGood + totalBad)) * 100) || 0
-  });
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, MAX_STORED_SESSIONS)));
 }
 
 /* ═══════════════════════════════════════════════════════════════

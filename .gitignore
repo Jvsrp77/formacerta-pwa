@@ -1,0 +1,21 @@
+# Banco local e segredos (nunca versionar)
+backend/*.db
+backend/*.db-journal
+backend/*.db-wal
+backend/*.db-shm
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Relatório gerado pelos testes JS
+test_report.json

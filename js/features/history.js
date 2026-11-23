@@ -1,25 +1,30 @@
 /**
  * FUNCIONALIDADE — HISTÓRICO DE SESSÕES
  * ---------------------------------------------------------------
- * Persistência local (localStorage) e renderização da aba
- * "Desempenho & VBT". Guarda no máximo MAX_STORED_SESSIONS
- * registros, do mais recente para o mais antigo.
+ * Toda sessão é gravada no localStorage (funciona sem servidor). Com
+ * login, ela também é enviada ao banco de dados (backend/app.py) e a
+ * aba "Desempenho & VBT" passa a mostrar o histórico da conta.
+ * Guarda no máximo MAX_STORED_SESSIONS registros locais.
  *
- * Formato de um registro:
+ * Formato de um registro (tela):
  *   { id, date, exercise, good, bad, vbtSpeed, accuracy,
- *     type?: 'circuit', steps?: [...] }
+ *     type?: 'circuit', steps?: [{ label, good, target }] }
  */
 
 import { analytics } from '../core/dom.js';
 import { state } from '../core/state.js';
 import { STORAGE_KEY, MAX_STORED_SESSIONS } from '../config/constants.js';
 import { showToast } from '../feedback/toast.js';
+import { api, isLoggedIn, getUser } from '../services/api.js';
+
+/** Histórico da conta lido do banco na última renderização (só com login). */
+let serverHistory = null;
 
 /* ---------------------------------------------------------------
-   Leitura e escrita
+   Leitura e escrita locais
    --------------------------------------------------------------- */
 
-export function loadHistoryFromStorage() {
+function loadLocal() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   } catch (e) {
@@ -31,10 +36,57 @@ function persist(history) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, MAX_STORED_SESSIONS)));
 }
 
+/** Histórico visível agora: o da conta (banco) com login; senão o local. */
+export function loadHistoryFromStorage() {
+  return isLoggedIn() && serverHistory ? serverHistory : loadLocal();
+}
+
+/** Data/hora local no formato ISO sem fuso (o mesmo padrão guardado no banco). */
+function localIso() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
+
+/* ---------------------------------------------------------------
+   Banco de dados (somente com login)
+   --------------------------------------------------------------- */
+
+async function syncToServer(payload) {
+  if (!isLoggedIn()) return;
+  try {
+    await api('/api/sessoes', { method: 'POST', body: payload });
+    serverHistory = null; // força reler da conta na próxima exibição
+    showToast('Sessão salva no banco de dados.', '🗄️');
+  } catch (err) {
+    showToast(`Sessão salva só neste dispositivo (${err.message}).`, '⚠️');
+  }
+}
+
+/** Converte uma sessão do banco para o formato usado pela tabela. */
+function fromServer(s) {
+  const isCircuit = s.tipo === 'circuito';
+  return {
+    id: s.id,
+    date: new Date(s.iniciada_em).toLocaleString('pt-BR'),
+    exercise: isCircuit ? `Circuito (${s.etapas.length} exercícios)` : s.exercicio_nome,
+    type: isCircuit ? 'circuit' : undefined,
+    steps: isCircuit ? s.etapas.map(e => ({ label: e.exercicio_nome, good: e.reps_validas, target: e.meta_reps })) : undefined,
+    good: s.reps_validas,
+    bad: s.reps_incompletas,
+    vbtSpeed: Math.round(s.velocidade_angular),
+    accuracy: s.precisao_pct
+  };
+}
+
+/* ---------------------------------------------------------------
+   Gravação de sessões
+   --------------------------------------------------------------- */
+
 /** Grava a sessão de exercício único encerrada (chamado pela ETAPA 1). */
 export function saveSessionToDatabase() {
-  const history = loadHistoryFromStorage();
+  const history = loadLocal();
   const total = state.goodRepsCount + state.badRepsCount;
+  const accuracy = Math.round((state.goodRepsCount / total) * 100) || 0;
 
   history.unshift({
     id: Date.now(),
@@ -43,19 +95,70 @@ export function saveSessionToDatabase() {
     good: state.goodRepsCount,
     bad: state.badRepsCount,
     vbtSpeed: state.currentVbtSpeed,
-    accuracy: Math.round((state.goodRepsCount / total) * 100) || 0
+    accuracy
   });
-
   persist(history);
+
+  syncToServer({
+    tipo: 'exercicio',
+    exercicio: state.currentExerciseKey,
+    iniciada_em: localIso(),
+    reps_validas: state.goodRepsCount,
+    reps_incompletas: state.badRepsCount,
+    velocidade_angular: state.currentVbtSpeed || 0,
+    precisao_pct: accuracy
+  });
+}
+
+/** Grava o consolidado de um circuito concluído (chamado pelo Modo Circuito). */
+export function saveCircuitSession(results, vbtSpeed) {
+  const totalGood = results.reduce((sum, r) => sum + r.good, 0);
+  const totalBad = results.reduce((sum, r) => sum + r.bad, 0);
+  const accuracy = Math.round((totalGood / (totalGood + totalBad)) * 100) || 0;
+
+  const history = loadLocal();
+  history.unshift({
+    id: Date.now(),
+    date: new Date().toLocaleString('pt-BR'),
+    type: 'circuit',
+    exercise: `Circuito (${results.length} exercícios)`,
+    steps: results,
+    good: totalGood,
+    bad: totalBad,
+    vbtSpeed,
+    accuracy
+  });
+  persist(history);
+
+  syncToServer({
+    tipo: 'circuito',
+    iniciada_em: localIso(),
+    reps_validas: totalGood,
+    reps_incompletas: totalBad,
+    velocidade_angular: vbtSpeed || 0,
+    precisao_pct: accuracy,
+    etapas: results.map(r => ({ exercicio: r.exercise, meta_reps: r.target, reps_validas: r.good }))
+  });
 }
 
 /* ---------------------------------------------------------------
    Renderização da aba
    --------------------------------------------------------------- */
 
-export function renderHistoryTable() {
-  const history = loadHistoryFromStorage();
+export async function renderHistoryTable() {
+  let history = loadLocal();
+  serverHistory = null;
 
+  if (isLoggedIn()) {
+    try {
+      serverHistory = (await api('/api/sessoes')).map(fromServer);
+      history = serverHistory;
+    } catch (err) {
+      showToast(`Não foi possível ler o banco (${err.message}). Mostrando o histórico local.`, '⚠️');
+    }
+  }
+
+  renderSource();
   renderSummaryCards(history);
 
   if (history.length === 0) {
@@ -75,6 +178,14 @@ export function renderHistoryTable() {
       <td><button type="button" class="btn btn-danger" data-delete-session="${item.id}" style="padding:4px 8px; font-size:11px;">Excluir</button></td>
     </tr>
   `).join('');
+}
+
+/** Indica de onde vêm os dados exibidos (banco de dados ou este dispositivo). */
+function renderSource() {
+  const user = getUser();
+  const fromDb = Boolean(serverHistory && user);
+  analytics.sourceBadge.textContent = fromDb ? `Banco de dados · ${user.nome}` : 'Este dispositivo';
+  analytics.sourceBadge.className = 'history-source ' + (fromDb ? 'db' : 'local');
 }
 
 /** Linha extra detalhando os exercícios de uma sessão de circuito. */
@@ -98,16 +209,39 @@ function renderSummaryCards(history) {
    Ações do usuário
    --------------------------------------------------------------- */
 
-function deleteSession(id) {
-  persist(loadHistoryFromStorage().filter(item => item.id !== id));
-  renderHistoryTable();
+async function deleteSession(id) {
+  if (isLoggedIn() && serverHistory) {
+    try {
+      await api(`/api/sessoes/${id}`, { method: 'DELETE' });
+    } catch (err) {
+      showToast(err.message, '⚠️');
+      return;
+    }
+  } else {
+    persist(loadLocal().filter(item => item.id !== id));
+  }
+  await renderHistoryTable();
   showToast('Registro excluído.', '🗑');
 }
 
-function clearHistory() {
-  if (!confirm('Deseja apagar o histórico de treinos VBT?')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  renderHistoryTable();
+async function clearHistory() {
+  const onServer = isLoggedIn() && serverHistory;
+  const question = onServer
+    ? 'Deseja apagar TODO o histórico da sua conta no banco de dados?'
+    : 'Deseja apagar o histórico de treinos VBT deste dispositivo?';
+  if (!confirm(question)) return;
+
+  if (onServer) {
+    try {
+      await api('/api/sessoes', { method: 'DELETE' });
+    } catch (err) {
+      showToast(err.message, '⚠️');
+      return;
+    }
+  } else {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  await renderHistoryTable();
   showToast('Histórico limpo.', '🗑');
 }
 

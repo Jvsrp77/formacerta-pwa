@@ -7,6 +7,7 @@
  */
 
 import { renderHistoryTable } from '../features/history.js';
+import { refreshProfessorGallery } from '../features/professor-videos.js';
 
 export function initTabs() {
   const tabButtons = document.querySelectorAll('.tab-btn');
@@ -22,6 +23,7 @@ export function initTabs() {
 
       // O histórico é relido do localStorage a cada abertura da aba.
       if (button.dataset.tab === 'tab-analytics') renderHistoryTable();
+      if (button.dataset.tab === 'tab-professors') refreshProfessorGallery();
     });
   });
 }
