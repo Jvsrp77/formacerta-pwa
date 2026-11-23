@@ -9,7 +9,9 @@ Projeto de Engenharia da Computação — UNIVAP.
 - João Victor Silva Rocha Pinho
 - Luiz Fernando Yano Issao Macedo
 
-Orientador: Hélio Esperidião.
+Orientador: Prof. Hélio Lourenço Esperidião Ferreira.
+
+Disciplina: Projetos de Engenharia da Computação — turma EComp-8UNA.
 
 ## Funcionalidades
 
