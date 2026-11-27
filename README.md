@@ -7,7 +7,7 @@ Projeto de Engenharia da Computação — UNIVAP.
 ## Integrantes
 
 - João Victor Silva Rocha Pinho
-- Luiz Fernando Yano Issao Macedo
+- Luiz Fernando Issao Macedo Yano
 
 Orientador: Prof. Hélio Lourenço Esperidião Ferreira.
 
